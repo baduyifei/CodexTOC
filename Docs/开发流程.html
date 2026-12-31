@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从提问到发布 · CodexTOC 0.1.0</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:#f7f8f6;color:#172e34;margin:0}main,header{width:min(1040px,92%);margin:auto}header{padding:52px 0 24px}h1{font-size:clamp(32px,5.3vw,57px);letter-spacing:-.04em;line-height:1.18;margin:15px 0}h2,h3,p{margin:.45em 0}h2{font-size:25px}small,.muted{color:#48616a}a{color:#056755;text-underline-offset:4px}nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 24px}button{cursor:pointer;font:inherit;font-size:14px;padding:7px 14px;border:1px solid #c9d6d4;border-radius:24px;color:#25434a;background:#fff}button[aria-pressed=true]{background:#103d43;color:white;border-color:#103d43}article{background:white;margin-bottom:20px;padding:clamp(18px,3vw,38px);border:1px solid #d6e1dd;border-radius:18px;break-inside:avoid}article p{max-width:52em}.flow{display:grid;grid-template-columns:1fr 125px 1fr 125px 1fr;align-items:center;margin:26px 0}.node{color:#183d44;background:#e9f4ef;border:1px solid #abcec2;text-align:center;border-radius:10px;font-weight:650;padding:14px 4px}.node small{display:block;font-weight:450}.edge{position:relative;text-align:center;color:#006b56;font-size:14px;line-height:1.5;border-bottom:1px solid #237b68;padding-bottom:4px;margin-bottom:16px}.edge::after{content:"";position:absolute;right:-1px;bottom:-5px;border-left:8px solid #237b68;border-top:5px solid transparent;border-bottom:5px solid transparent}.edge small{display:block;font-size:12px;color:#146958}pre{background:#102b34;color:#c7f5e2;padding:16px 20px;border-radius:10px;overflow:auto;font:14px/1.7 ui-monospace,monospace}code{font-family:ui-monospace,monospace;font-size:14px}aside{border-left:3px solid #35947a;padding-left:15px;margin:20px 0 0}footer{margin:36px 0 56px;color:#48616a}b{font-weight:650}details{margin-top:16px}summary{cursor:pointer;color:#076350}.label{font:600 13px/1.6 ui-monospace,monospace;color:#096452;letter-spacing:.07em}
+@media(max-width:720px){.flow{grid-template-columns:1fr;justify-items:center}.node{width:100%}.edge{margin:0;padding:5px 0 5px 12px;left:0;border-bottom:0;border-left:1px solid #237b68;min-width:50%;justify-self:end;text-align:left}.edge::after{bottom:0;left:-5px;right:auto;border-top:8px solid #237b68;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:0}h2{font-size:21px}header{padding-top:26px}}
+@media print{nav{display:none}article[hidden]{display:block}body{font-size:12px}pre{white-space:pre-wrap;color:#102b34}header{padding:0}article{padding:16px}.flow{margin:12px 0}}
+</style>
+<header><div class="label">CODEXTOC / 0.1.0　·　macOS</div>
+<h1>从一句需求到一个 App</h1>
+<p>以四个按键为例，沿着实际仓库看懂一次软件开发。方框里放成果物，箭头上写动作。点击阶段可以单独查看。</p>
+<p><a href="https://github.com/baduyifei/CodexTOC">私有仓库</a>　<a href="https://github.com/baduyifei/CodexTOC/pull/1">PR #1</a>　<a href="https://github.com/baduyifei/CodexTOC/commits/main/">主分支记录</a>　<a href="https://github.com/baduyifei/CodexTOC/releases/tag/v0.1.0">版本页</a></p></header>
+<main><nav id="nav" aria-label="按阶段查看"></nav>
+<section id="guide"></section>
+<footer>练习时先打开 Terminal（终端），进入含 VERSIONING.md 的 CodexTOC 源码目录。每节展开后都是只读命令，可以直接核对仓库。网页本身不执行终端命令。</footer></main>
+<script>
+const stages = [
+["需求","需求与验收","一开始的痛点是找不到上一条提问。把它写成可以实际判定的条件，例如跨过一整段很长的回答后，Page Up 仍然回到紧邻的用户提问，且不修改草稿。",
+["用户需求|Requirement","明确|Specify","验收条件|Acceptance criteria","记录|Document","验收文档|ACCEPTANCE.md"],
+"第一次提交 2f1c991 同时记录了验收条件、目标版本和 Git 规范。后面判断功能是否完成，就回来看这份文档。","git show 2f1c991:ACCEPTANCE.md"],
+["开发","开发环境、分支与源码","DEV 是 Development 的常见缩写，可以指开发阶段或开发环境。这里的 Mac、Swift 编译器、Git 和项目目录一起构成开发环境。分支 Branch 是指向一串提交的可移动名称。这个项目用 feature/native-navigation 开发功能，main 保存基线。",
+["主分支|main","创建|Branch","功能分支|Feature branch","编写|Code","Swift 源码|Source code"],
+"写代码、写源码、开发 source 描述的是同一类工作。Source 一般指源文件，Source code 是人能阅读和修改的程序文本，开发还包含设计、调试和验证。","git branch -avv\nls Sources"],
+["提交","工作区、暂存区与提交","修改文件后，工作区先有了新内容。git add 选出要提交的内容，git commit 把暂存区记录成有编号的本地快照。这里 Commit 既可以表示提交动作，也可以表示提交记录。",
+["工作区|Working tree","暂存|Stage","暂存区|Index","提交|Commit","本地快照|Commit"],
+"68ec2d4 保存了目标选择规则和单元测试。957bcd3 单独保存界面识别代码。出现问题时，可以逐步比较两个版本。","git status -sb\ngit diff --stat 68ec2d4 957bcd3\ngit log --oneline --graph --all"],
+["构建","编译、链接与构建","Build 是把源码变成可运行产物的过程，也可指某次构建出的版本。swiftc 调用编译器和链接器。Scripts/build.sh 分别生成 Intel 和 Apple 芯片的程序，再用 lipo 合成通用二进制文件。",
+["Swift 源文件|Source files","编译|Compile","目标文件|Object files","链接|Link","可执行文件|Executable"],
+"脚本把中间步骤合并执行，磁盘上未必保留每个 .o 文件。可执行文件放在 CodexTOC.app/Contents/MacOS/ 中。","cat Scripts/build.sh"],
+["测试","单元测试、集成测试与回归测试","单元测试检查一条规则，例如带 Command 时放行。集成测试让多个模块在真实客户端协作。第一次连跳暴露了临时控件消失的问题，修改后再跑原场景叫回归测试（Regression testing）。",
+["候选程序|Candidate","测试|Test","缺陷记录|Bug report","修复|Fix","修订版|Revision"],
+"调试 Debugging 要先复现、定位原因，再修复和复测。构建成功只说明代码能编译。权限、键盘事件、会话滚动需要分层验证。","git show --stat a6aec2f\ncat Tests/Live.swift"],
+["推送","本地仓库、远端与 PR","Push 把本地提交传到另一个仓库。这里先推到本机的 lab，再推到 GitHub 私有仓库 origin。Pull Request 直译是拉取请求，实际用来请维护者审查并合入一组改动。",
+["本地分支|Local branch","推送|Push","远端分支|Remote branch","发起|Open","合并请求|Pull Request"],
+"PR #1 从 feature/native-navigation 指向 main。在 PR 打开后又推送了 4398e42，原 PR 自动包含了它。git pull 是取回并整合远端修改的命令，和发起 PR 的用途不同。","git remote -v\ngit show --stat 4398e42"],
+["合并","代码审查与合并提交","Review 时看差异、跑检查、判断能否合入。在同一人管理的私有项目中，可以自己检查并合并。这里没有把自查描述为第二个人的独立批准。",
+["合并请求|Pull Request","审查|Review","待合并分支|Reviewed branch","合并|Merge","合并提交|Merge commit"],
+"采用 Create a merge commit，新的合并提交连接两个父提交，一个来自 main，一个来自功能分支。原来的功能提交仍可逐条查阅。下方命令中 %P 会显示父提交编号。","git log --merges --format='%h %P %s' -3"],
+["版本","版本号、变更记录与标签","0.1.0 表示主版本 0、次版本 1、补丁号 0。这里把主版本 0 用于早期原型。VERSION 写版本号，CHANGELOG.md 写本版变化。标签 Tag 固定指向经过验证的源码快照。",
+["主分支快照|Commit","标记|Tag","版本标签|v0.1.0","构建|Build","版本产物|Artifact"],
+"分支会随开发前进，已发布的版本标签保持不动。带附注的标签本身也有对象编号，使用 ^{commit} 可以得到它指向的提交。","cat VERSION CHANGELOG.md\ngit rev-parse 'v0.1.0^{commit}'"],
+["发布","打包、签名与发布","App Bundle 是 Finder 展示成一个 App 的目录，包含程序、Info.plist、图标和签名。Packaging 把它整理成便于传递的 ZIP。Publish 是发布动作，Release 是可以下载、有版本说明的版本记录。",
+["应用包|App bundle","打包|Package","压缩包与校验和|ZIP · SHA-256","发布|Publish","预发布版本|Pre-release"],
+"GitHub 会另外提供源码归档。运行时要下载文件名含 macOS 的应用 ZIP。校验和可验证下载内容是否一致。这里使用临时签名，未进行 Apple 公证。","git tag -n\ncat Scripts/package.sh"],
+["部署","部署、上线与下一版","桌面软件的部署（Deployment）是把可用的应用放到目标 Mac、启动并配置必要权限。上线（Go-live）指目标用户开始实际使用。私有预发布、在本机运行、公开上架是三个不同状态。",
+["应用包|App bundle","部署|Deploy","本机应用|Local app","启用|Enable","可用功能|Live feature"],
+"例如后续发现某种窗口布局导致漏跳，可以先保留复现场景，创建新分支，修复后追加测试，再经过 PR 和新标签。修复版可考虑 0.1.1，增加新功能可以考虑 0.2.0。这里没有创建这些未来版本。","git status --short --branch\ngit tag --list"]
+]
+const nav=document.querySelector('#nav'),guide=document.querySelector('#guide')
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+stages.forEach(([name,title,intro,steps,note,cmd],i)=>{
+ const a=el('article',''),f=el('div','','flow');a.append(el('div',String(i+1).padStart(2,'0')+' / '+name,'label'),el('h2',title),el('p',intro))
+ steps.forEach((s,j)=>{const [cn,en]=s.split('|'),d=el('div',cn,j%2?'edge':'node');d.append(el('small',en));f.append(d)})
+ const details=el('details','');details.append(el('summary','在仓库里核对'),el('pre',cmd))
+ a.append(f,el('aside',note),details);guide.append(a)
+})
+;['全部',...stages.map(x=>x[0])].forEach((label,i)=>{const b=el('button',label);b.setAttribute('aria-pressed',String(i===0));b.onclick=()=>{Array.from(guide.children).forEach((a,j)=>a.hidden=i>0&&j!==i-1);Array.from(nav.children).forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)))};nav.append(b)})
+</script>
+</html>
