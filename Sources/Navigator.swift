@@ -165,22 +165,41 @@ final class Navigator {
             if moved.page.atStart { return result(.reached) }
             state = moved
         }
-        // Try the app's own virtual history lookup. Only fall back if it did
-        // not move. Never follow a slow, successful jump with a second hop.
-        if useNative && (paging || command == .home && !state.page.atStart), send(command) {
-            guard let moved = nativeSnapshot(from: state) else { return result(.interrupted) }
-            if command == .home && moved.page.atStart { return result(.reached) }
-            if paging {
-                let expected = state.page.target(command, cursor: cursor)
-                let visible = moved.page.bubbles.filter(moved.page.visible)
-                if state.signature != moved.signature {
-                    let atLine = visible.min { abs($0.y - moved.page.readingLine) < abs($1.y - moved.page.readingLine) }
-                    if let match = visible.first(where: { $0.id == expected?.id }) ?? atLine {
-                        return result(.reached, match)
+        if useNative && command == .home && !state.page.atStart && allowed() &&
+            !thread.editing() && thread.valid() {
+            // A Home key delivered to an empty composer only moves its caret.
+            // Focus the scroll region and retry when history prepends another page.
+            if AXUIElementSetAttributeValue(thread.region, "AXFocused" as CFString, kCFBooleanTrue) == .success {
+                Thread.sleep(forTimeInterval: 0.055)
+                for _ in 0..<8 {
+                    guard let focus = thread.app.element("FocusedUIElement"), CFEqual(focus, thread.region),
+                          send(.home) else { break }
+                    let before = state.signature
+                    var identical = 0
+                    for step in 0..<15 {
+                        Thread.sleep(forTimeInterval: 0.085)
+                        guard allowed(), thread.valid() else { return result(.interrupted) }
+                        guard let moved = thread.read() else { continue }
+                        identical = state.signature == moved.signature ? identical + 1 : 0
+                        state = moved
+                        if identical >= 2 && step >= 6 { break }
                     }
-                    if forward ? moved.page.atEnd : moved.page.atStart { return result(.boundary) }
-                    return result(.stalled)
+                    if state.page.atStart { return result(.reached) }
+                    if state.signature == before { break }
                 }
+            }
+        }
+        // With no ordinal, prefer a known adjacent AX node. If it is not
+        // mounted, Option+Arrow can ask Codex to load the neighbouring turn.
+        if useNative && paging && !state.page.atStart && !state.page.atEnd &&
+            state.page.target(command, cursor: cursor) == nil && !rail.isEmpty && send(command) {
+            guard let moved = nativeSnapshot(from: state) else { return result(.interrupted) }
+            if state.signature != moved.signature {
+                let visible = moved.page.bubbles.filter(moved.page.visible)
+                if let match = visible.min(by: { abs($0.y - moved.page.readingLine) < abs($1.y - moved.page.readingLine) }),
+                   match.id != cursor?.id { return result(.reached, match) }
+                if forward ? moved.page.atEnd : moved.page.atStart { return result(.boundary) }
+                return result(.stalled)
             }
             state = moved
         }
