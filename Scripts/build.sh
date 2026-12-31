@@ -5,7 +5,7 @@ version=$(cat VERSION)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
 app=dist/CodexTOC.app
 mkdir -p .build/CodexTOC.iconset "$app/Contents"/{MacOS,Resources}
-swift Scripts/Icon.swift .build/CodexTOC.iconset
+cat Sources/BrandGlyph.swift Scripts/Icon.swift | swift - .build/CodexTOC.iconset
 iconutil -c icns .build/CodexTOC.iconset -o "$app/Contents/Resources/CodexTOC.icns"
 for arch in x86_64 arm64; do
   swiftc -O -whole-module-optimization -warnings-as-errors -target "$arch-apple-macosx13.0" \

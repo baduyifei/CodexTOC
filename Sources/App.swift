@@ -69,6 +69,7 @@ final class App: NSObject, NSApplicationDelegate {
             entry.target = self
             menu.addItem(entry)
         }
+        item.button?.image = BrandGlyph.menuImage()
         item.menu = menu
         shortcuts.indicator = { [weak self] rect in self?.mark(rect) }
         shortcuts.status = { [weak self] message in self?.recent.title = message }
@@ -87,25 +88,18 @@ final class App: NSObject, NSApplicationDelegate {
     private func update() {
         shortcuts.refresh()
         let trusted = AXIsProcessTrusted()
-        let icon: String
         if !shortcuts.enabled {
             state.title = "已暂停"
-            icon = "pause.circle"
         } else if !trusted {
             state.title = "需要授权辅助功能"
-            icon = "exclamationmark.triangle"
         } else if shortcuts.listening {
             state.title = "已启用 · 仅在 Codex 中生效"
-            icon = "list.bullet.indent"
         } else {
             state.title = "等待 Codex 或键盘权限"
-            icon = "list.bullet"
         }
         permission.isHidden = trusted && shortcuts.listening
         toggle.title = shortcuts.enabled ? "暂停快捷键" : "恢复快捷键"
         item.button?.toolTip = "CodexTOC · " + state.title
-        item.button?.image = NSImage(systemSymbolName: icon, accessibilityDescription: "CodexTOC")
-        if item.button?.image == nil { item.button?.title = "TOC" }
     }
 
     @objc private func pause() {
