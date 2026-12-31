@@ -124,8 +124,19 @@ final class Navigator {
         func result(_ outcome: Outcome, _ target: Bubble? = nil) -> NavigationResult {
             if outcome == .reached { cursor = target }
             var indicator: CGRect?
+            // The client can resize a virtual row after its scroll animation.
+            if target != nil && !thread.markers().isEmpty {
+                Thread.sleep(forTimeInterval: 0.30)
+            }
             if let b = target, allowed(), let snapshot = thread.read(), let element = snapshot.targets[b.id] {
-                let rect = element.rect
+                var rect = element.rect
+                if let actual = snapshot.page.bubbles.first(where: { $0.id == b.id }) {
+                    if snapshot.page.visible(actual) { cursor = actual }
+                    else if let repaired = reveal(actual, node: element, in: snapshot) {
+                        cursor = repaired
+                        rect = element.rect
+                    } else { return NavigationResult(outcome: .stalled, scans: scans, bubble: nil, indicator: nil) }
+                }
                 let y = max(rect.minY, snapshot.page.top + 18)
                 let h = min(42, min(rect.maxY, snapshot.page.bottom) - y)
                 if h > 5 { indicator = CGRect(x: rect.maxX + 5, y: y, width: 4, height: h) }
@@ -152,6 +163,14 @@ final class Navigator {
                    apply(button, press: true), let moved = nativeSnapshot(from: state) {
                     let visible = moved.page.bubbles.filter(moved.page.visible)
                     let expected = state.page.target(command, cursor: cursor)
+                    // A native jump can leave the requested bubble clipped
+                    // above the viewport. Recover it before choosing a neighbour.
+                    if let expected, let row = moved.page.bubbles.first(where: { $0.id == expected.id }),
+                       !moved.page.visible(row), let node = moved.targets[row.id],
+                       let recovered = reveal(row, node: node, in: moved) {
+                        ordinal = dest
+                        return result(.reached, recovered)
+                    }
                     let match = visible.first(where: { $0.id == expected?.id }) ??
                         visible.min { abs($0.y - moved.page.readingLine) < abs($1.y - moved.page.readingLine) }
                     if let match, (match.id != cursor?.id || visible.count == 1 && expected?.id == match.id) {
