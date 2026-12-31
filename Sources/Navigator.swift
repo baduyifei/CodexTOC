@@ -105,13 +105,16 @@ final class Navigator {
     // briefly hold still on an intermediate page before remounting the target.
     private func nativeSnapshot(from initial: Snapshot) -> Snapshot? {
         guard var moved = sample(after: initial) else { return nil }
-        for _ in 0..<4 {
+        var settled = 0
+        for _ in 0..<7 {
             guard allowed() else { return nil }
             Thread.sleep(forTimeInterval: 0.085)
             guard let next = thread.read() else { continue }
             let ready = moved.signature == next.signature && next.page.bubbles.contains(where: next.page.visible)
             moved = next
-            if ready { break }
+            // Require two quiet intervals before taking a screen coordinate.
+            settled = ready ? settled + 1 : 0
+            if settled >= 2 { break }
         }
         return moved
     }
