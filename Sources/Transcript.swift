@@ -154,7 +154,10 @@ final class Transcript {
         // Codex keeps the latest turn in a detached absolute-positioned wrapper
         // while the reader is far away. Following it skips unmounted middle turns.
         for stack in body.children {
-            for block in stack.children where block.classes.contains("shrink-0") {
+            // Imported chat threads use one group per turn. Agent threads
+            // instead put the mounted rows inside a shared shrink-0 group.
+            let grouped = stack.classes.contains("shrink-0")
+            for block in stack.children where grouped ? block.classes.contains("flex-col") : block.classes.contains("shrink-0") {
                 for item in block.children {
                     let tags = item.classes
                     if tags.contains("absolute") { continue }
