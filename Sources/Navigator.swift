@@ -10,21 +10,29 @@ struct NavigationResult {
     let bubble: Bubble?
 }
 
-// Run serially off the main thread. Each AX write is a native scroll or a press
-// on Codex's own bottom control; no pointer motion or application activation.
+// Run serially off the main thread. Native shortcuts are scoped
+// to one PID. AX supplies postconditions and a fallback without mouse clicks.
 final class Navigator {
     let thread: Transcript
     private var cursor: Bubble?
     private let allowed: () -> Bool
+    private let useNative: Bool
     private let report: (Snapshot) -> Void
 
-    init(_ thread: Transcript, allowed: @escaping () -> Bool, report: @escaping (Snapshot) -> Void = { _ in }) {
+    init(_ thread: Transcript, useNative: Bool = true, allowed: @escaping () -> Bool, report: @escaping (Snapshot) -> Void = { _ in }) {
         self.thread = thread
+        self.useNative = useNative
         self.allowed = allowed
         self.report = report
     }
 
-    func reset() { cursor = nil }
+    private func send(_ command: Command) -> Bool {
+        guard let (down, up) = NativeKeys.events(for: command),
+              thread.valid(), !thread.editing(), allowed() else { return false }
+        down.postToPid(thread.pid)
+        up.postToPid(thread.pid)
+        return true
+    }
 
     private func apply(_ element: AX, press: Bool = false) -> Bool {
         guard allowed(), thread.valid(), allowed() else { return false }
@@ -102,6 +110,25 @@ final class Navigator {
         let forward = command.forward
         let paging = command == .next || command == .previous
         let oldIDs = Set(state.page.bubbles.map(\.id))
+        // Try the app's own virtual history lookup. Only fall back if it did
+        // not move. Never follow a slow, successful jump with a second hop.
+        if useNative && (paging || command == .home && !state.page.atStart), send(command) {
+            guard let moved = sample(after: state) else { return result(.interrupted) }
+            if command == .home && moved.page.atStart { return result(.reached) }
+            if paging {
+                let expected = state.page.target(command, cursor: cursor)
+                let visible = moved.page.bubbles.filter(moved.page.visible)
+                if state.signature != moved.signature {
+                    let atLine = visible.min { abs($0.y - moved.page.readingLine) < abs($1.y - moved.page.readingLine) }
+                    if let match = visible.first(where: { $0.id == expected?.id }) ?? atLine {
+                        return result(.reached, match)
+                    }
+                    if forward ? moved.page.atEnd : moved.page.atStart { return result(.boundary) }
+                    return result(.stalled)
+                }
+            }
+            state = moved
+        }
         var stalled = 0
         while scans < 128 && ProcessInfo.processInfo.systemUptime < deadline {
             guard allowed(), thread.valid() else { return result(.interrupted) }

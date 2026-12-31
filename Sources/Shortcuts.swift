@@ -82,6 +82,7 @@ final class Shortcuts {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return false
         }
+        if event.getIntegerValueField(.eventSourceUserData) == NativeKeys.marker { return false }
         guard type == .keyDown || type == .keyUp else { cancel(); return false }
         let code = UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode))
         if type == .keyUp { return swallowed.remove(code) != nil }
