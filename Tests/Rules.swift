@@ -7,6 +7,10 @@ import Foundation
             precondition(ok, label)
             count += 1
         }
+        check(MarkerLabel.matches("跳转到用户消息 1，已收藏此轮对话", position: 1), "bookmarked")
+        check(MarkerLabel.matches("Jump to user message 1, bookmarked turn", position: 1), "bookmarked English")
+        check(!MarkerLabel.matches("跳转到用户消息 10", position: 1), "no prefix matches")
+        check(!MarkerLabel.matches("收藏此轮对话", position: 1), "navigation only")
         let a = Bubble(id: 1, y: 45, height: 1)
         let b = Bubble(id: 2, y: 90, height: 62)
         let c = Bubble(id: 3, y: 370, height: 105)

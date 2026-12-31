@@ -66,3 +66,14 @@ struct Gate {
         front && enabled && !modified && !editing && inThread && Command(rawValue: code) != nil
     }
 }
+
+enum MarkerLabel {
+    static func matches(_ label: String, position: Int) -> Bool {
+        let suffixes = ["，已收藏此轮对话", ", bookmarked turn"]
+        var name = label
+        for suffix in suffixes where name.hasSuffix(suffix) { name.removeLast(suffix.count) }
+        return ["跳转到用户消息 ", "Jump to user message ", "跳至使用者訊息 "].contains {
+            name == $0 + String(position)
+        }
+    }
+}

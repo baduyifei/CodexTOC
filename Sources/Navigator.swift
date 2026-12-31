@@ -16,6 +16,7 @@ struct NavigationResult {
 final class Navigator {
     let thread: Transcript
     private var cursor: Bubble?
+    private var ordinal: Int?
     private let allowed: () -> Bool
     private let useNative: Bool
     private let report: (Snapshot) -> Void
@@ -100,6 +101,21 @@ final class Navigator {
         return nil
     }
 
+    // Wait beyond the first stable AX tree. During a large jump Chromium may
+    // briefly hold still on an intermediate page before remounting the target.
+    private func nativeSnapshot(from initial: Snapshot) -> Snapshot? {
+        guard var moved = sample(after: initial) else { return nil }
+        for _ in 0..<4 {
+            guard allowed() else { return nil }
+            Thread.sleep(forTimeInterval: 0.085)
+            guard let next = thread.read() else { continue }
+            let ready = moved.signature == next.signature && next.page.bubbles.contains(where: next.page.visible)
+            moved = next
+            if ready { break }
+        }
+        return moved
+    }
+
     func run(_ command: Command) -> NavigationResult {
         var scans = 0
         func result(_ outcome: Outcome, _ target: Bubble? = nil) -> NavigationResult {
@@ -118,15 +134,41 @@ final class Navigator {
         let forward = command.forward
         let paging = command == .next || command == .previous
         let oldIDs = Set(state.page.bubbles.map(\.id))
-        if command == .home && !state.page.atStart, let first = thread.firstMarker(),
-           apply(first, press: true), let moved = sample(after: state) {
+        let rail = thread.markers()
+        if command == .home { ordinal = rail.isEmpty ? nil : 0 }
+        if command == .end { ordinal = nil }
+        if paging && !rail.isEmpty {
+            if state.page.atStart && cursor == nil { ordinal = 0 }
+            if state.page.atEnd && cursor == nil { ordinal = rail.count }
+            if let i = ordinal {
+                let dest = i + (forward ? 1 : -1)
+                if !rail.indices.contains(dest) { return result(.boundary) }
+                let button = rail[dest]
+                let label = button.value("Title") as? String ?? ""
+                if button.role == "AXButton", MarkerLabel.matches(label, position: dest + 1),
+                   apply(button, press: true), let moved = nativeSnapshot(from: state) {
+                    let visible = moved.page.bubbles.filter(moved.page.visible)
+                    let expected = state.page.target(command, cursor: cursor)
+                    let match = visible.first(where: { $0.id == expected?.id }) ??
+                        visible.min { abs($0.y - moved.page.readingLine) < abs($1.y - moved.page.readingLine) }
+                    if let match, (match.id != cursor?.id || visible.count == 1 && expected?.id == match.id) {
+                        ordinal = dest
+                        return result(.reached, match)
+                    }
+                    if moved.signature != state.signature { ordinal = nil; return result(.stalled) }
+                }
+                ordinal = nil
+            }
+        }
+        if command == .home && !state.page.atStart, let first = rail.first,
+           apply(first, press: true), let moved = nativeSnapshot(from: state) {
             if moved.page.atStart { return result(.reached) }
             state = moved
         }
         // Try the app's own virtual history lookup. Only fall back if it did
         // not move. Never follow a slow, successful jump with a second hop.
         if useNative && (paging || command == .home && !state.page.atStart), send(command) {
-            guard let moved = sample(after: state) else { return result(.interrupted) }
+            guard let moved = nativeSnapshot(from: state) else { return result(.interrupted) }
             if command == .home && moved.page.atStart { return result(.reached) }
             if paging {
                 let expected = state.page.target(command, cursor: cursor)

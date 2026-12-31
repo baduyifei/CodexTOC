@@ -139,16 +139,18 @@ final class Transcript {
 
     // A rail may be present once a conversation has at least four user turns.
     // Search only siblings of this transcript. Do not press arbitrary labels.
-    func firstMarker() -> AX? {
-        guard let root = region.element("Parent"), root.classes.contains("group/thread-scroll-layout") else { return nil }
+    func firstMarker() -> AX? { markers().first }
+
+    func markers() -> [AX] {
+        guard let root = region.element("Parent"), root.classes.contains("group/thread-scroll-layout") else { return [] }
         for rail in root.children where !CFEqual(rail, region) && rail.classes.contains("absolute") {
             guard let first = rail.children.first, first.role == "AXButton",
                   let name = first.value("Title") as? String else { continue }
-            if ["跳转到用户消息 1", "Jump to user message 1", "跳至使用者訊息 1"].contains(name) {
-                return first
+            if MarkerLabel.matches(name, position: 1) {
+                return rail.children
             }
         }
-        return nil
+        return []
     }
 
     func read() -> Snapshot? {
