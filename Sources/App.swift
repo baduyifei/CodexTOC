@@ -9,6 +9,35 @@ final class App: NSObject, NSApplicationDelegate {
     private let toggle = NSMenuItem(title: "暂停快捷键", action: #selector(pause), keyEquivalent: "")
     private let permission = NSMenuItem(title: "打开辅助功能设置…", action: #selector(settings), keyEquivalent: "")
     private var timer: Timer?
+    private var highlight: NSPanel?
+    private var dismiss: Timer?
+
+    private func mark(_ rect: CGRect?) {
+        dismiss?.invalidate()
+        highlight?.orderOut(nil)
+        guard let rect, let height = NSScreen.screens.first?.frame.height else { return }
+        let frame = CGRect(x: rect.minX, y: height - rect.maxY, width: rect.width, height: rect.height)
+        if highlight == nil {
+            let panel = NSPanel(contentRect: frame, styleMask: [.borderless,.nonactivatingPanel],
+                                backing: .buffered, defer: false)
+            panel.backgroundColor = .clear
+            panel.isOpaque = false
+            panel.hasShadow = false
+            panel.ignoresMouseEvents = true
+            panel.hidesOnDeactivate = false
+            panel.level = .floating
+            panel.collectionBehavior = [.transient, .ignoresCycle, .moveToActiveSpace]
+            panel.contentView?.wantsLayer = true
+            panel.contentView?.layer?.cornerRadius = 2
+            panel.contentView?.layer?.backgroundColor = NSColor.systemTeal.cgColor
+            highlight = panel
+        }
+        highlight?.setFrame(frame, display: true)
+        highlight?.orderFrontRegardless()
+        dismiss = Timer.scheduledTimer(withTimeInterval: 0.9, repeats: false) { [weak self] _ in
+            self?.highlight?.orderOut(nil)
+        }
+    }
 
     static func main() {
         let app = NSApplication.shared
@@ -41,6 +70,7 @@ final class App: NSObject, NSApplicationDelegate {
             menu.addItem(entry)
         }
         item.menu = menu
+        shortcuts.indicator = { [weak self] rect in self?.mark(rect) }
         shortcuts.status = { [weak self] message in self?.recent.title = message }
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(switched(_:)),
             name: NSWorkspace.didActivateApplicationNotification, object: nil)

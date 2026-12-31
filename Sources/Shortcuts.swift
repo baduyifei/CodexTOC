@@ -26,6 +26,7 @@ final class Shortcuts {
     private var pending = 0
     private var session: Transcript?
     private var navigator: Navigator?
+    var indicator: (CGRect?) -> Void = { _ in }
     var status: (String) -> Void = { _ in }
     var enabled = true {
         didSet { if !enabled { stop() } }
@@ -62,6 +63,7 @@ final class Shortcuts {
 
     func cancel() {
         generation.cancel()
+        indicator(nil)
         session = nil
         navigator = nil
     }
@@ -119,6 +121,9 @@ final class Shortcuts {
                 guard let self else { return }
                 self.pending -= 1
                 guard token.current == id else { return }
+                if NSWorkspace.shared.frontmostApplication?.processIdentifier == target {
+                    self.indicator(result.indicator)
+                }
                 switch result.outcome {
                 case .reached: self.status("已定位 · " + command.title)
                 case .boundary: self.status(command.forward ? "已到末尾" : "已到开头")

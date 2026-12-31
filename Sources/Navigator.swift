@@ -8,6 +8,7 @@ struct NavigationResult {
     let outcome: Outcome
     let scans: Int
     let bubble: Bubble?
+    let indicator: CGRect?
 }
 
 // Run serially off the main thread. Native shortcuts are scoped
@@ -103,13 +104,25 @@ final class Navigator {
         var scans = 0
         func result(_ outcome: Outcome, _ target: Bubble? = nil) -> NavigationResult {
             if outcome == .reached { cursor = target }
-            return NavigationResult(outcome: outcome, scans: scans, bubble: target)
+            var indicator: CGRect?
+            if let b = target, allowed(), let snapshot = thread.read(), let element = snapshot.targets[b.id] {
+                let rect = element.rect
+                let y = max(rect.minY, snapshot.page.top + 18)
+                let h = min(42, min(rect.maxY, snapshot.page.bottom) - y)
+                if h > 5 { indicator = CGRect(x: rect.maxX + 5, y: y, width: 4, height: h) }
+            }
+            return NavigationResult(outcome: outcome, scans: scans, bubble: target, indicator: indicator)
         }
         guard allowed(), var state = sample() else { return result(.unavailable) }
         let deadline = ProcessInfo.processInfo.systemUptime + 25
         let forward = command.forward
         let paging = command == .next || command == .previous
         let oldIDs = Set(state.page.bubbles.map(\.id))
+        if command == .home && !state.page.atStart, let first = thread.firstMarker(),
+           apply(first, press: true), let moved = sample(after: state) {
+            if moved.page.atStart { return result(.reached) }
+            state = moved
+        }
         // Try the app's own virtual history lookup. Only fall back if it did
         // not move. Never follow a slow, successful jump with a second hop.
         if useNative && (paging || command == .home && !state.page.atStart), send(command) {

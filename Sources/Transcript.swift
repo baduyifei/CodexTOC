@@ -126,11 +126,29 @@ final class Transcript {
             // Empty ProseMirror often exposes a single newline.
             guard let n = focus.value("NumberOfCharacters") as? Int, n <= 1 else { return true }
             return !(["", "\n"].contains(focus.value("Value") as? String ?? "?"))
+        case "AXButton":
+            if let rail = firstMarker()?.element("Parent"), let parent = focus.element("Parent"),
+               CFEqual(rail, parent) { return false }
+            return true
         case "AXWebArea", "AXWindow": return false
-        case "AXGroup":
+        case "AXGroup", "AXHeading", "AXStaticText":
             return focus.ancestor({ CFEqual($0, self.region) }) == nil
         default: return true
         }
+    }
+
+    // A rail may be present once a conversation has at least four user turns.
+    // Search only siblings of this transcript. Do not press arbitrary labels.
+    func firstMarker() -> AX? {
+        guard let root = region.element("Parent"), root.classes.contains("group/thread-scroll-layout") else { return nil }
+        for rail in root.children where !CFEqual(rail, region) && rail.classes.contains("absolute") {
+            guard let first = rail.children.first, first.role == "AXButton",
+                  let name = first.value("Title") as? String else { continue }
+            if ["跳转到用户消息 1", "Jump to user message 1", "跳至使用者訊息 1"].contains(name) {
+                return first
+            }
+        }
+        return nil
     }
 
     func read() -> Snapshot? {
