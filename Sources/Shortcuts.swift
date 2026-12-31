@@ -62,6 +62,7 @@ final class Shortcuts {
     }
 
     func cancel() {
+        if pending > 0 && navigator != nil { status("已中断") }
         generation.cancel()
         indicator(nil)
         session = nil
