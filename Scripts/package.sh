@@ -9,7 +9,7 @@ name="CodexTOC-v$version-macOS"
 app="dist/CodexTOC.app"
 test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version"
 test "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = "$version"
-lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/CodexTOC"
+lipo "$app/Contents/MacOS/CodexTOC" -verify_arch x86_64 arm64
 ditto -c -k --keepParent --norsrc "$app" "dist/$name.zip"
 unzip -tq "dist/$name.zip"
 (
