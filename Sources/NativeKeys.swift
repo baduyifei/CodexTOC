@@ -21,4 +21,12 @@ enum NativeKeys {
         }
         return (down,up)
     }
+
+    static func finishGesture(_ event: CGEvent) {
+        // End the gesture without duplicating its movement.
+        event.setIntegerValueField(.scrollWheelEventDeltaAxis1, value:0)
+        event.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value:0)
+        event.setIntegerValueField(.scrollWheelEventFixedPtDeltaAxis1, value:0)
+        event.setIntegerValueField(.scrollWheelEventScrollPhase, value:4)
+    }
 }

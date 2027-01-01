@@ -14,6 +14,17 @@ import Cocoa
                 verified += 1
             }
         }
+        for delta: Int32 in [-900, -3, 3, 900] {
+            let wheel = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
+                                wheel1: delta, wheel2: 0, wheel3: 0)!
+            NativeKeys.finishGesture(wheel)
+            precondition(wheel.getIntegerValueField(.scrollWheelEventScrollPhase) == 4)
+            for field: CGEventField in [.scrollWheelEventDeltaAxis1, .scrollWheelEventPointDeltaAxis1,
+                                       .scrollWheelEventFixedPtDeltaAxis1] {
+                precondition(wheel.getIntegerValueField(field) == 0)
+            }
+            verified += 1
+        }
         print("PASS",verified,"native event encodings (no events posted)")
     }
 }
