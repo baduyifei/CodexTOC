@@ -1,0 +1,12 @@
+v0.2.2-dev.2 · 优化定位复核与连续按键
+
+单次请求优先直接复核目标几何位置，排队请求保留完整布局检查。减少定位条面板重复显示造成的闪动。
+
+原始提交 e780bdc153b9626ab6e949bdfb7b7efb9dde5561
+北京时间 2027-01-01 17:36:38
+源码 VERSION 0.2.1
+父提交 69368c1cc27692aff94ecc98875c7119acc64843
+文件（相对第一父提交，根提交列出初始文件）
+Sources/App.swift
+Sources/Navigator.swift
+Sources/Shortcuts.swift
