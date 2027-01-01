@@ -197,3 +197,17 @@ final class Transcript {
         return Snapshot(page: page, rows: rows, targets: targets, down: down, container: frame, content: content)
     }
 }
+
+extension Snapshot {
+    // Attachments immediately following the user heading precede the text bubble.
+    func anchor(for node: AX) -> AX {
+        guard let index = rows.firstIndex(where: { CFEqual($0, node) }) else { return node }
+        var anchor = node
+        for row in rows[..<index].reversed() {
+            if row.role == "AXHeading" && row.classes.contains("sr-only") { return anchor }
+            guard row.role == "AXPopUpButton", row.classes.contains("cursor-interaction") else { break }
+            anchor = row
+        }
+        return node
+    }
+}

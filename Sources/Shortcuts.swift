@@ -127,6 +127,7 @@ final class Shortcuts {
                 }
                 switch result.outcome {
                 case .reached: self.status("已定位 · " + command.title)
+                case .constrained: self.status("已到滚动边界 · 无法完全对齐")
                 case .boundary: self.status(command.forward ? "已到末尾" : "已到开头")
                 case .interrupted: self.status("已中断")
                 case .stalled, .limit, .unavailable: self.status("未能定位 · 请稍后重试")

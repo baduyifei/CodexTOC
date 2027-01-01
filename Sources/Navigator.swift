@@ -1,7 +1,7 @@
 import Cocoa
 
 enum Outcome: String {
-    case reached, boundary, interrupted, unavailable, stalled, limit
+    case reached, constrained, boundary, interrupted, unavailable, stalled, limit
 }
 
 struct NavigationResult {
@@ -70,28 +70,8 @@ final class Navigator {
             b = updated
             state = moved
         }
-        // Chromium centers a requested element. A short following paragraph can
-        // put the prompt near the top, leaving room for its answer below.
         let page = state.page
-        if page.visible(b), !page.atStart, !page.atEnd, b.y > page.readingLine + 75,
-           let i = state.rows.firstIndex(where: { CFEqual($0, node) }) {
-            let offset = (page.bottom - page.top) / 2 - 55
-            let choices = state.rows.dropFirst(i + 1).prefix(16).prefix { row in
-                !row.classes.contains("bg-user-message")
-            }.filter { item in
-                let box = item.rect
-                return box.height > 3 && box.height < 85 && box.maxY > page.bottom + 2 &&
-                    box.midY > b.y + 40 && box.midY <= b.y + offset + 9
-            }
-            if let helper = choices.last, apply(helper), let moved = sample(after: state) {
-                if let aligned = moved.page.bubbles.first(where: { $0.id == b.id }), moved.page.visible(aligned) {
-                    return aligned
-                }
-                guard apply(node), let back = sample(after: moved) else { return nil }
-                return back.page.bubbles.first(where: { $0.id == b.id && back.page.visible($0) })
-            }
-        }
-        if page.visible(b) { return b }
+        if page.visible(b) || (b.height > 2 && b.y > page.top && b.y < page.bottom) { return b }
         // For a taller-than-viewport prompt use its leading accessibility heading.
         if let i = state.rows.firstIndex(where: { CFEqual($0, node) }),
            let heading = state.rows.prefix(i).suffix(4).last(where: { $0.role == "AXHeading" && $0.classes.contains("sr-only") }),
@@ -119,29 +99,80 @@ final class Navigator {
         return moved
     }
 
+    // Hit-test the unobstructed margin of the foreground transcript. Give
+    // Chromium a complete pixel gesture so no wheel acceleration is applied.
+    private func scroll(_ amount: Int32, in state: Snapshot) -> Bool {
+        let rect = state.container
+        let point = CGPoint(x:rect.maxX - 24, y:(state.page.top + state.page.bottom)/2)
+        var hit: AX?
+        guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x),
+                 Float(point.y), &hit) == .success,
+              hit?.ancestor({ CFEqual($0, thread.region) }) != nil,
+              let event = CGEvent(scrollWheelEvent2Source:nil, units:.pixel, wheelCount:1,
+                                  wheel1:amount, wheel2:0, wheel3:0) else { return false }
+        event.location = point
+        event.flags = []
+        event.setIntegerValueField(.eventSourceUserData, value:NativeKeys.marker)
+        guard thread.valid(), !thread.editing(), allowed() else { return false }
+        let original = CGEvent(source:nil)?.location
+        event.setIntegerValueField(.scrollWheelEventScrollPhase, value:1)
+        event.post(tap:.cgSessionEventTap)
+        event.setIntegerValueField(.scrollWheelEventScrollPhase, value:4)
+        event.post(tap:.cgSessionEventTap)
+        Thread.sleep(forTimeInterval: 0.04)
+        if let original, allowed(), CGEvent(source:nil)?.location == point {
+            CGWarpMouseCursorPosition(original)
+        }
+        return true
+    }
+
+    private func align(_ target: Bubble, scans: Int) -> NavigationResult {
+        Thread.sleep(forTimeInterval: 0.25)
+        var quiet = 0
+        var lastY: CGFloat?
+        var stuck = 0
+        for _ in 0..<20 {
+            guard allowed(), thread.valid() else { break }
+            guard let state = thread.read(), let node = state.targets[target.id],
+                  let actual = state.page.bubbles.first(where: { $0.id == target.id }) else {
+                quiet = 0
+                Thread.sleep(forTimeInterval: 0.07)
+                continue
+            }
+            let anchor = state.anchor(for: node)
+            let rect = anchor.rect
+            let y = rect.minY
+            let delta = y <= state.page.top && !state.page.atStart
+                ? Int32(120) : TopAlignment.delta(top: state.page.top, anchor: y)
+            stuck = lastY == y && delta != 0 ? stuck + 1 : 0
+            lastY = y
+            let limited = stuck >= 3 && ((delta < 0 && state.page.atEnd) || (delta > 0 && state.page.atStart))
+            if delta == 0 || limited {
+                quiet += 1
+                if quiet >= 4 && rect.height > 2 {
+                    cursor = actual
+                    let bar = CGRect(x:node.rect.maxX + 5, y:y, width:4, height:min(42,rect.height))
+                    return NavigationResult(outcome: limited ? .constrained : .reached, scans:scans, bubble:actual, indicator:bar)
+                }
+            } else {
+                quiet = 0
+                if stuck >= 6 { break }
+                if scroll(delta, in: state) {
+                    // Allow the renderer to consume this gesture before issuing another.
+                    Thread.sleep(forTimeInterval: 0.35)
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.10)
+        }
+        return NavigationResult(outcome: allowed() ? .stalled : .interrupted, scans:scans, bubble:nil, indicator:nil)
+    }
+
     func run(_ command: Command) -> NavigationResult {
         var scans = 0
         func result(_ outcome: Outcome, _ target: Bubble? = nil) -> NavigationResult {
-            if outcome == .reached { cursor = target }
-            var indicator: CGRect?
-            // The client can resize a virtual row after its scroll animation.
-            if target != nil && !thread.markers().isEmpty {
-                Thread.sleep(forTimeInterval: 0.30)
-            }
-            if let b = target, allowed(), let snapshot = thread.read(), let element = snapshot.targets[b.id] {
-                var rect = element.rect
-                if let actual = snapshot.page.bubbles.first(where: { $0.id == b.id }) {
-                    if snapshot.page.visible(actual) { cursor = actual }
-                    else if let repaired = reveal(actual, node: element, in: snapshot) {
-                        cursor = repaired
-                        rect = element.rect
-                    } else { return NavigationResult(outcome: .stalled, scans: scans, bubble: nil, indicator: nil) }
-                }
-                let y = max(rect.minY, snapshot.page.top + 18)
-                let h = min(42, min(rect.maxY, snapshot.page.bottom) - y)
-                if h > 5 { indicator = CGRect(x: rect.maxX + 5, y: y, width: 4, height: h) }
-            }
-            return NavigationResult(outcome: outcome, scans: scans, bubble: target, indicator: indicator)
+            if let target { return align(target, scans: scans) }
+            if outcome == .reached { cursor = nil }
+            return NavigationResult(outcome: outcome, scans: scans, bubble: nil, indicator: nil)
         }
         guard allowed(), var state = sample() else { return result(.unavailable) }
         let deadline = ProcessInfo.processInfo.systemUptime + 25
@@ -157,6 +188,14 @@ final class Navigator {
             if let i = ordinal {
                 let dest = i + (forward ? 1 : -1)
                 if !rail.indices.contains(dest) { return result(.boundary) }
+                // The rail can skip a nearby turn during virtualization. Prefer
+                // the adjacent mounted node, even when it is already visible.
+                if let next = state.page.target(command, cursor: cursor),
+                   next.height > 2,
+                   state.page.visible(next) {
+                    ordinal = dest
+                    return result(.reached, next)
+                }
                 let button = rail[dest]
                 let label = button.value("Title") as? String ?? ""
                 if button.role == "AXButton", MarkerLabel.matches(label, position: dest + 1),
@@ -165,6 +204,11 @@ final class Navigator {
                     let expected = state.page.target(command, cursor: cursor)
                     // A native jump can leave the requested bubble clipped
                     // above the viewport. Recover it before choosing a neighbour.
+                    if let expected, let row = moved.page.bubbles.first(where: { $0.id == expected.id }),
+                       row.height > 2, row.y > moved.page.top, row.y < moved.page.bottom {
+                        ordinal = dest
+                        return result(.reached, row)
+                    }
                     if let expected, let row = moved.page.bubbles.first(where: { $0.id == expected.id }),
                        !moved.page.visible(row), let node = moved.targets[row.id],
                        let recovered = reveal(row, node: node, in: moved) {
