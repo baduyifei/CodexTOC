@@ -53,6 +53,9 @@ import Foundation
         check(TopAlignment.delta(top: 66, anchor: -393) == 471, "previous offscreen")
         check(TopAlignment.delta(top: 66, anchor: 957) == -879, "one cross-screen gesture")
         check(TopAlignment.delta(top: 66, anchor: 7000) == -4096, "bound large jumps")
+        for x: CGFloat in [1290.8, 1291, 1291.2] {
+            check(PromptIndicator.frame(right: x, top: 66) == CGRect(x: 1296, y: 78, width: 4, height: 38), "steady indicator")
+        }
         print("PASS \(count) checks")
     }
 }

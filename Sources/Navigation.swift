@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 enum Command: UInt16, CaseIterable {
     case home = 115, previous = 116, end = 119, next = 121
@@ -86,5 +87,12 @@ enum TopAlignment {
         let error = top + inset - anchor
         guard error.isFinite, abs(error) > tolerance else { return 0 }
         return Int32(max(-4096, min(4096, error.rounded())))
+    }
+}
+
+enum PromptIndicator {
+    static func frame(right: CGFloat, top: CGFloat) -> CGRect {
+        CGRect(x: (right + 5).rounded(), y: (top + TopAlignment.inset).rounded(),
+               width: 4, height: 38)
     }
 }

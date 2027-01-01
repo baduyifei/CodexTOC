@@ -26,6 +26,7 @@ final class Shortcuts {
     private var pending = 0
     private var session: Transcript?
     private var navigator: Navigator?
+    var holdIndicator: () -> Void = {}
     var indicator: (CGRect?) -> Void = { _ in }
     var status: (String) -> Void = { _ in }
     var enabled = true {
@@ -105,6 +106,8 @@ final class Shortcuts {
         if command == .home || command == .end { generation.cancel(); navigator = nil }
         swallowed.insert(code)
         guard pending < 8 else { return true }
+        if command == .previous || command == .next { holdIndicator() }
+        else { indicator(nil) }
         let id = generation.current
         let token = generation
         let target = pid
@@ -124,7 +127,11 @@ final class Shortcuts {
                 self.pending -= 1
                 guard token.current == id else { return }
                 if NSWorkspace.shared.frontmostApplication?.processIdentifier == target {
-                    self.indicator(result.indicator)
+                    if self.pending == 0 { self.indicator(result.indicator) }
+                    else if result.indicator != nil {
+                        self.indicator(result.indicator)
+                        self.holdIndicator()
+                    }
                 }
                 switch result.outcome {
                 case .reached: self.status("已定位 · " + command.title)

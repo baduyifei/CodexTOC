@@ -151,8 +151,8 @@ final class Navigator {
                 quiet += 1
                 if quiet >= 2 && rect.height > 2 {
                     cursor = actual
-                    let bar = CGRect(x:node.rect.maxX + 5, y:y, width:4, height:min(42,rect.height))
-                    return NavigationResult(outcome: limited ? .constrained : .reached, scans:scans, bubble:actual, indicator:bar)
+                    let bar = PromptIndicator.frame(right: node.rect.maxX, top: state.page.top)
+                    return NavigationResult(outcome: limited ? .constrained : .reached, scans:scans, bubble:actual, indicator:limited ? nil : bar)
                 }
             } else {
                 quiet = 0
@@ -174,7 +174,7 @@ final class Navigator {
                                box.width > 0, state.container == thread.region.rect, thread.valid(), allowed() {
                                 let landed = Bubble(id: target.id, y: box.minY, height: box.height)
                                 cursor = landed
-                                let bar = CGRect(x: box.maxX + 5, y: confirmed.minY, width: 4, height: min(42, confirmed.height))
+                                let bar = PromptIndicator.frame(right: box.maxX, top: state.page.top)
                                 return NavigationResult(outcome: .reached, scans: scans, bubble: landed, indicator: bar)
                             }
                         }

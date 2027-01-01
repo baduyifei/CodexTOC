@@ -22,6 +22,7 @@ final class App: NSObject, NSApplicationDelegate {
         if highlight == nil {
             let panel = NSPanel(contentRect: frame, styleMask: [.borderless,.nonactivatingPanel],
                                 backing: .buffered, defer: false)
+            panel.animationBehavior = .none
             panel.backgroundColor = .clear
             panel.isOpaque = false
             panel.hasShadow = false
@@ -34,9 +35,11 @@ final class App: NSObject, NSApplicationDelegate {
             panel.contentView?.layer?.backgroundColor = NSColor.systemTeal.cgColor
             highlight = panel
         }
-        highlight?.setFrame(frame, display: true)
+        if highlight?.frame != frame {
+            highlight?.setFrame(frame, display: true, animate: false)
+        }
         if highlight?.isVisible == false { highlight?.orderFrontRegardless() }
-        dismiss = Timer.scheduledTimer(withTimeInterval: 0.9, repeats: false) { [weak self] _ in
+        dismiss = Timer.scheduledTimer(withTimeInterval: 1.6, repeats: false) { [weak self] _ in
             self?.highlight?.orderOut(nil)
         }
     }
@@ -73,6 +76,7 @@ final class App: NSObject, NSApplicationDelegate {
         }
         item.button?.image = BrandGlyph.menuImage()
         item.menu = menu
+        shortcuts.holdIndicator = { [weak self] in self?.dismiss?.invalidate() }
         shortcuts.indicator = { [weak self] rect in self?.mark(rect) }
         shortcuts.status = { [weak self] message in self?.recent.title = message }
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(switched(_:)),
