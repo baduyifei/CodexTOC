@@ -1,0 +1,13 @@
+v0.1.1 · 合并回跳与状态修复
+
+通过 PR #2 汇入裁切恢复和中断状态更新，保留分支记录。该合并提交对应已发布的第二个技术预发布版。
+
+原始提交 f33dfcc736b9db0c183de6ea1216d1360dee5d49
+北京时间 2027-01-01 06:51:50
+源码 VERSION 0.1.1
+父提交 82fb93d8bdb2744d2be754328ca5db0a92b6d808、19a38dc3db92de251b41ae2334f1ee838c772fd2
+文件（相对第一父提交，根提交列出初始文件）
+CHANGELOG.md
+Sources/Navigator.swift
+Sources/Shortcuts.swift
+VERSION
