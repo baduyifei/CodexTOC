@@ -44,6 +44,12 @@ import Foundation
                 check(result == (flags == 19 && [115,116,119,121].contains(code)), "event gating")
             }
         }
+        for top: CGFloat in [-400, 0, 66, 1200] {
+            for offset in -20...60 {
+                let d = TopAlignment.delta(top: top, anchor: top + CGFloat(offset))
+                check(d == (abs(offset-12) <= 2 ? 0 : Int32(12-offset)), "top correction")
+            }
+        }
         print("PASS \(count) checks")
     }
 }

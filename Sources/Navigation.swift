@@ -77,3 +77,14 @@ enum MarkerLabel {
         }
     }
 }
+
+enum TopAlignment {
+    static let inset: CGFloat = 12
+    static let tolerance: CGFloat = 2
+
+    static func delta(top: CGFloat, anchor: CGFloat) -> Int32 {
+        let error = top + inset - anchor
+        guard error.isFinite, abs(error) > tolerance else { return 0 }
+        return Int32(max(-800, min(800, error.rounded())))
+    }
+}
