@@ -1,0 +1,14 @@
+v0.2.3-dev.1 · 固定青色定位条
+
+标记固定在正文顶部下方 12 pt，尺寸统一为 4 × 38 pt。连按期间取消旧隐藏计时，末次完成后延迟 1.6 秒隐藏，受限时避免误标。
+
+原始提交 524d5023cbed307a6e4350a8573b62fdc1e9d268
+北京时间 2027-01-01 17:43:26
+源码 VERSION 0.2.2
+父提交 e0e1f95602616362d37615b914685dc1732893cb
+文件（相对第一父提交，根提交列出初始文件）
+Sources/App.swift
+Sources/Navigation.swift
+Sources/Navigator.swift
+Sources/Shortcuts.swift
+Tests/Rules.swift
