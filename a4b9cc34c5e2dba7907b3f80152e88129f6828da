@@ -1,0 +1,11 @@
+v0.1.0-dev.6 · 构建通用 macOS 应用
+
+生成应用图标与 Info.plist，分别编译 Intel 和 Apple Silicon 可执行文件。合并架构并临时签名，让原型能够作为独立应用启动。
+
+原始提交 a4b9cc34c5e2dba7907b3f80152e88129f6828da
+北京时间 2026-12-31 13:42:21
+源码 VERSION 0.1.0
+父提交 96adb192622c7fdcc4a355507747f2bd719df1a6
+文件（相对第一父提交，根提交列出初始文件）
+Scripts/Icon.swift
+Scripts/build.sh
