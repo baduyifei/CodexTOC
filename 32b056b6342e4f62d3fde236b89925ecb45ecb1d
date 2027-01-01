@@ -1,0 +1,13 @@
+v0.1.0-dev.13 · 增加首条导航和提问指示条
+
+通过客户端首个导航标记定位开头，回传目标矩形并在气泡旁短暂显示青色竖线，便于辨认当前提问。
+
+原始提交 32b056b6342e4f62d3fde236b89925ecb45ecb1d
+北京时间 2026-12-31 13:58:09
+源码 VERSION 0.1.0
+父提交 9ba34df67366b4491f2c0d2a5ddd90b655267aee
+文件（相对第一父提交，根提交列出初始文件）
+Sources/App.swift
+Sources/Navigator.swift
+Sources/Shortcuts.swift
+Sources/Transcript.swift
