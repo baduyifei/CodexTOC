@@ -1,0 +1,13 @@
+v0.1.0-dev.14 · 维护导航序号与收藏标签
+
+跨虚拟节点重新挂载保留目标次序。兼容带收藏后缀的标记文案并检查完整序号，降低相似编号误匹配。
+
+原始提交 acd798695edaa4f2d5aa85eb504ba7cd984cb8c5
+北京时间 2026-12-31 14:00:28
+源码 VERSION 0.1.0
+父提交 32b056b6342e4f62d3fde236b89925ecb45ecb1d
+文件（相对第一父提交，根提交列出初始文件）
+Sources/Navigation.swift
+Sources/Navigator.swift
+Sources/Transcript.swift
+Tests/Rules.swift
