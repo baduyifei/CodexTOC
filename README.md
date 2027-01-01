@@ -1,4 +1,4 @@
-# CodexTOC 0.2.2
+# CodexTOC 0.2.3
 
 macOS 菜单栏技术原型。为 Codex 的同一会话提供提问导航。只处理发往前台 `com.openai.codex` 的四个导航键。
 
