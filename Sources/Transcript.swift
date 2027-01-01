@@ -211,3 +211,27 @@ extension Snapshot {
         return node
     }
 }
+
+extension Snapshot {
+    // Chromium clips AXFrame at the viewport. The accessibility heading's
+    // first character bounds retain the offscreen Y without fetching text.
+    func promptY(_ node: AX) -> CGFloat? {
+        let start = anchor(for: node)
+        let rect = start.rect
+        if rect.height > 2 && rect.minY > page.top && rect.maxY < container.maxY {
+            return rect.minY
+        }
+        guard let i = rows.firstIndex(where: { CFEqual($0, start) }), i > 0 else { return nil }
+        let heading = rows[i-1]
+        guard heading.role == "AXHeading", heading.classes.contains("sr-only"),
+              let label = heading.children.first, label.role == "AXStaticText" else { return nil }
+        var range = CFRange(location: 0, length: 1)
+        var output: CFTypeRef?
+        var frame = CGRect.zero
+        guard let parameter = AXValueCreate(.cfRange, &range),
+              AXUIElementCopyParameterizedAttributeValue(label, "AXBoundsForRange" as CFString,
+                parameter, &output) == .success, let output, CFGetTypeID(output) == AXValueGetTypeID(),
+              AXValueGetValue(output as! AXValue, .cgRect, &frame), frame.height > 0 else { return nil }
+        return frame.minY - 2
+    }
+}

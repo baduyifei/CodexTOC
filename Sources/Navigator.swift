@@ -126,14 +126,14 @@ final class Navigator {
         return true
     }
 
-    private func align(_ target: Bubble, scans: Int) -> NavigationResult {
-        Thread.sleep(forTimeInterval: 0.25)
+    private func align(_ target: Bubble, scans: Int, initial: Snapshot? = nil) -> NavigationResult {
+
         var quiet = 0
         var lastY: CGFloat?
         var stuck = 0
-        for _ in 0..<20 {
+        for pass in 0..<25 {
             guard allowed(), thread.valid() else { break }
-            guard let state = thread.read(), let node = state.targets[target.id],
+            guard let state = (pass == 0 ? initial : nil) ?? thread.read(), let node = state.targets[target.id],
                   let actual = state.page.bubbles.first(where: { $0.id == target.id }) else {
                 quiet = 0
                 Thread.sleep(forTimeInterval: 0.07)
@@ -142,14 +142,13 @@ final class Navigator {
             let anchor = state.anchor(for: node)
             let rect = anchor.rect
             let y = rect.minY
-            let delta = y <= state.page.top && !state.page.atStart
-                ? Int32(120) : TopAlignment.delta(top: state.page.top, anchor: y)
+            let delta = TopAlignment.delta(top: state.page.top, anchor: state.promptY(node) ?? y)
             stuck = lastY == y && delta != 0 ? stuck + 1 : 0
             lastY = y
-            let limited = stuck >= 3 && ((delta < 0 && state.page.atEnd) || (delta > 0 && state.page.atStart))
+            let limited = (delta < 0 && state.page.atEnd) || (delta > 0 && state.page.atStart)
             if delta == 0 || limited {
                 quiet += 1
-                if quiet >= 4 && rect.height > 2 {
+                if quiet >= 2 && rect.height > 2 {
                     cursor = actual
                     let bar = CGRect(x:node.rect.maxX + 5, y:y, width:4, height:min(42,rect.height))
                     return NavigationResult(outcome: limited ? .constrained : .reached, scans:scans, bubble:actual, indicator:bar)
@@ -159,10 +158,14 @@ final class Navigator {
                 if stuck >= 6 { break }
                 if scroll(delta, in: state) {
                     // Allow the renderer to consume this gesture before issuing another.
-                    Thread.sleep(forTimeInterval: 0.35)
+                    for _ in 0..<18 {
+                        guard allowed() else { break }
+                        Thread.sleep(forTimeInterval: 0.025)
+                        if anchor.rect.minY != y { break }
+                    }
                 }
             }
-            Thread.sleep(forTimeInterval: 0.10)
+            Thread.sleep(forTimeInterval: 0.04)
         }
         return NavigationResult(outcome: allowed() ? .stalled : .interrupted, scans:scans, bubble:nil, indicator:nil)
     }
@@ -178,6 +181,22 @@ final class Navigator {
         let deadline = ProcessInfo.processInfo.systemUptime + 25
         let forward = command.forward
         let paging = command == .next || command == .previous
+        if paging, let next = state.page.target(command, cursor: cursor),
+           let node = state.targets[next.id], let y = state.promptY(node),
+           abs(y - state.page.top) < 4000 {
+            var old = ordinal
+            if cursor == nil && (state.page.atEnd || state.page.atStart) {
+                let count = thread.markers().count
+                if count > 0 { old = state.page.atEnd ? count : 0 }
+            }
+            let move = align(next, scans: 0, initial: state)
+            if move.outcome == .reached || move.outcome == .constrained {
+                if let old { ordinal = old + (forward ? 1 : -1) }
+                return move
+            }
+            ordinal = nil
+            return move
+        }
         let oldIDs = Set(state.page.bubbles.map(\.id))
         let rail = thread.markers()
         if command == .home { ordinal = rail.isEmpty ? nil : 0 }

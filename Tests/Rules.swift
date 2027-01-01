@@ -50,6 +50,9 @@ import Foundation
                 check(d == (abs(offset-12) <= 2 ? 0 : Int32(12-offset)), "top correction")
             }
         }
+        check(TopAlignment.delta(top: 66, anchor: -393) == 471, "previous offscreen")
+        check(TopAlignment.delta(top: 66, anchor: 957) == -879, "one cross-screen gesture")
+        check(TopAlignment.delta(top: 66, anchor: 7000) == -4096, "bound large jumps")
         print("PASS \(count) checks")
     }
 }

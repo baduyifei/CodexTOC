@@ -85,6 +85,6 @@ enum TopAlignment {
     static func delta(top: CGFloat, anchor: CGFloat) -> Int32 {
         let error = top + inset - anchor
         guard error.isFinite, abs(error) > tolerance else { return 0 }
-        return Int32(max(-800, min(800, error.rounded())))
+        return Int32(max(-4096, min(4096, error.rounded())))
     }
 }
