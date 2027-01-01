@@ -14,8 +14,10 @@ final class App: NSObject, NSApplicationDelegate {
 
     private func mark(_ rect: CGRect?) {
         dismiss?.invalidate()
-        highlight?.orderOut(nil)
-        guard let rect, let height = NSScreen.screens.first?.frame.height else { return }
+        guard let rect, let height = NSScreen.screens.first?.frame.height else {
+            highlight?.orderOut(nil)
+            return
+        }
         let frame = CGRect(x: rect.minX, y: height - rect.maxY, width: rect.width, height: rect.height)
         if highlight == nil {
             let panel = NSPanel(contentRect: frame, styleMask: [.borderless,.nonactivatingPanel],
@@ -33,7 +35,7 @@ final class App: NSObject, NSApplicationDelegate {
             highlight = panel
         }
         highlight?.setFrame(frame, display: true)
-        highlight?.orderFrontRegardless()
+        if highlight?.isVisible == false { highlight?.orderFrontRegardless() }
         dismiss = Timer.scheduledTimer(withTimeInterval: 0.9, repeats: false) { [weak self] _ in
             self?.highlight?.orderOut(nil)
         }

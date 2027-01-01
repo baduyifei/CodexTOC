@@ -114,10 +114,11 @@ final class Shortcuts {
             }
         }
         guard let worker = navigator else { return false }
+        let queued = pending > 0
         pending += 1
         status("正在定位 · " + command.title)
         queue.async { [weak self] in
-            let result = worker.run(command)
+            let result = worker.run(command, queued: queued)
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.pending -= 1

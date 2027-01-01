@@ -17,6 +17,7 @@ final class Navigator {
     let thread: Transcript
     private var cursor: Bubble?
     private var ordinal: Int?
+    private var queued = false
     private let allowed: () -> Bool
     private let useNative: Bool
     private let report: (Snapshot) -> Void
@@ -117,7 +118,7 @@ final class Navigator {
         let original = CGEvent(source:nil)?.location
         event.setIntegerValueField(.scrollWheelEventScrollPhase, value:1)
         event.post(tap:.cgSessionEventTap)
-        event.setIntegerValueField(.scrollWheelEventScrollPhase, value:4)
+        NativeKeys.finishGesture(event)
         event.post(tap:.cgSessionEventTap)
         Thread.sleep(forTimeInterval: 0.04)
         if let original, allowed(), CGEvent(source:nil)?.location == point {
@@ -157,11 +158,27 @@ final class Navigator {
                 quiet = 0
                 if stuck >= 6 { break }
                 if scroll(delta, in: state) {
-                    // Allow the renderer to consume this gesture before issuing another.
-                    for _ in 0..<18 {
+                    // Confirm the live anchor twice without scanning the whole transcript.
+                    // On reflow or recycled nodes fall through to full AX verification.
+                    for _ in 0..<90 {
                         guard allowed() else { break }
-                        Thread.sleep(forTimeInterval: 0.025)
-                        if anchor.rect.minY != y { break }
+                        Thread.sleep(forTimeInterval: 0.012)
+                        let updated = anchor.rect
+                        if updated.minY == y { continue }
+                        let goal = state.page.top + TopAlignment.inset
+                        if !queued && updated.height > 2 && abs(updated.minY - goal) <= TopAlignment.tolerance {
+                            Thread.sleep(forTimeInterval: 0.060)
+                            let confirmed = anchor.rect
+                            let box = node.rect
+                            if confirmed.height > 2, abs(confirmed.minY - goal) <= TopAlignment.tolerance,
+                               box.width > 0, state.container == thread.region.rect, thread.valid(), allowed() {
+                                let landed = Bubble(id: target.id, y: box.minY, height: box.height)
+                                cursor = landed
+                                let bar = CGRect(x: box.maxX + 5, y: confirmed.minY, width: 4, height: min(42, confirmed.height))
+                                return NavigationResult(outcome: .reached, scans: scans, bubble: landed, indicator: bar)
+                            }
+                        }
+                        break
                     }
                 }
             }
@@ -170,7 +187,8 @@ final class Navigator {
         return NavigationResult(outcome: allowed() ? .stalled : .interrupted, scans:scans, bubble:nil, indicator:nil)
     }
 
-    func run(_ command: Command) -> NavigationResult {
+    func run(_ command: Command, queued: Bool = false) -> NavigationResult {
+        self.queued = queued
         var scans = 0
         func result(_ outcome: Outcome, _ target: Bubble? = nil) -> NavigationResult {
             if let target { return align(target, scans: scans) }
