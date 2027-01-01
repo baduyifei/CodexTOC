@@ -1,0 +1,27 @@
+v0.1.0 · 合并首版导航原型
+
+通过 PR #1 合并菜单栏工具、客户端导航与打包链。保留双方父提交，形成首个技术预发布基线。
+
+原始提交 82fb93d8bdb2744d2be754328ca5db0a92b6d808
+北京时间 2027-01-01 06:36:33
+源码 VERSION 0.1.0
+父提交 2f1c9911379697419db421b43c2b6806e5319f9a、1929022ecaf3cdb089fa7b107a2190362619fe54
+文件（相对第一父提交，根提交列出初始文件）
+CHANGELOG.md
+Docs/开发流程.html
+Docs/验证记录.md
+README.md
+Scripts/Icon.swift
+Scripts/build.sh
+Scripts/live.sh
+Scripts/package.sh
+Scripts/test.sh
+Sources/App.swift
+Sources/NativeKeys.swift
+Sources/Navigation.swift
+Sources/Navigator.swift
+Sources/Shortcuts.swift
+Sources/Transcript.swift
+Tests/Live.swift
+Tests/Native.swift
+Tests/Rules.swift
